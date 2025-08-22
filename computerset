@@ -1,0 +1,2133 @@
+git init
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ร้านคอมพิวเตอร์ - จัดสเปคคอม</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-10px);
+            }
+
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg border-b-4 border-blue-500">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <div class="text-2xl">🖥️</div>
+                    <h1 class="text-2xl font-bold text-gray-800">ร้านคอมพิวเตอร์</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="qrScanBtn"
+                        class="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors">
+                        📱 สแกน QR
+                    </button>
+                    <button id="orderBtn"
+                        class="bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600 transition-colors">
+                        📋 คำสั่งซื้อ
+                    </button>
+                    <button id="cartBtn"
+                        class="relative bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                        🛒 ตะกร้า (<span id="cartCount">0</span>)
+                    </button>
+                    <div id="userSection" class="flex items-center space-x-2">
+                        <button id="loginBtn"
+                            class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                            👤 เข้าสู่ระบบ
+                        </button>
+                        <button id="registerBtn"
+                            class="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition-colors">
+                            📝 สมัครสมาชิก
+                        </button>
+                    </div>
+                    <div id="loggedInSection" class="hidden flex items-center space-x-2">
+                        <span id="welcomeUser" class="text-gray-700 font-medium"></span>
+                        <button id="userLogoutBtn"
+                            class="bg-red-500 text-white px-3 py-2 rounded-lg hover:bg-red-600 transition-colors text-sm">
+                            ออกจากระบบ
+                        </button>
+                    </div>
+                    <button id="adminBtn"
+                        class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                        👨‍💼 แอดมิน
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Customer View -->
+        <div id="customerView" class="fade-in">
+            <!-- Pre-built Systems -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">🎯 คอมพิวเตอร์ที่ร้านจัดให้</h2>
+                <div id="prebuiltSystems" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Pre-built systems will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Component Selection -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">🔧 เลือกชิ้นส่วนเอง</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Component Categories -->
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-xl shadow-lg p-6">
+                            <h3 class="text-lg font-semibold mb-4">หมวดหมู่ชิ้นส่วน</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="showCategory('cpu')"
+                                    class="category-btn bg-blue-100 hover:bg-blue-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">🔲 CPU</div>
+                                    <div class="text-sm text-gray-600">ตัวประมวลผล</div>
+                                </button>
+                                <button onclick="showCategory('gpu')"
+                                    class="category-btn bg-green-100 hover:bg-green-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">🎮 การ์ดจอ</div>
+                                    <div class="text-sm text-gray-600">GPU</div>
+                                </button>
+                                <button onclick="showCategory('motherboard')"
+                                    class="category-btn bg-purple-100 hover:bg-purple-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">🔌 เมนบอร์ด</div>
+                                    <div class="text-sm text-gray-600">Motherboard</div>
+                                </button>
+                                <button onclick="showCategory('ram')"
+                                    class="category-btn bg-yellow-100 hover:bg-yellow-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">💾 แรม</div>
+                                    <div class="text-sm text-gray-600">Memory</div>
+                                </button>
+                                <button onclick="showCategory('storage')"
+                                    class="category-btn bg-red-100 hover:bg-red-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">💿 ฮาร์ดดิสก์</div>
+                                    <div class="text-sm text-gray-600">HDD/SSD</div>
+                                </button>
+                                <button onclick="showCategory('psu')"
+                                    class="category-btn bg-orange-100 hover:bg-orange-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">⚡ PSU</div>
+                                    <div class="text-sm text-gray-600">Power Supply</div>
+                                </button>
+                                <button onclick="showCategory('case')"
+                                    class="category-btn bg-gray-100 hover:bg-gray-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">📦 เคส</div>
+                                    <div class="text-sm text-gray-600">Case</div>
+                                </button>
+                                <button onclick="showCategory('peripherals')"
+                                    class="category-btn bg-pink-100 hover:bg-pink-200 p-3 rounded-lg text-left transition-colors">
+                                    <div class="font-medium">🖱️ อุปกรณ์เสริม</div>
+                                    <div class="text-sm text-gray-600">เมาส์ คีย์บอร์ด</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selected Build -->
+                    <div class="bg-white rounded-xl shadow-lg p-6">
+                        <h3 class="text-lg font-semibold mb-4">🛠️ สเปคที่เลือก</h3>
+                        <div id="selectedBuild" class="space-y-3">
+                            <div class="text-gray-500 text-center py-8">เลือกชิ้นส่วนเพื่อเริ่มจัดสเปค</div>
+                        </div>
+                        <div id="compatibilityCheck" class="mt-4"></div>
+                        <div id="totalPrice" class="mt-4 text-xl font-bold text-blue-600"></div>
+                        <button id="addBuildToCartBtn" onclick="addBuildToCart()"
+                            class="w-full mt-4 bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition-colors hidden">
+                            เพิ่มสเปคนี้เข้าตะกร้า
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product List -->
+            <div id="productList" class="bg-white rounded-xl shadow-lg p-6 hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 id="categoryTitle" class="text-lg font-semibold"></h3>
+                    <button onclick="hideProductList()" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <div id="products" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Products will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Scanner View -->
+        <div id="qrScannerView" class="hidden fade-in">
+            <div class="max-w-2xl mx-auto">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">📱 สแกน QR Code</h2>
+                        <button onclick="showCustomerView()" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+
+                    <!-- Camera View -->
+                    <div class="mb-6">
+                        <div id="qrReader"
+                            class="w-full h-64 bg-gray-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300">
+                            <div class="text-center">
+                                <div class="text-4xl mb-2">📷</div>
+                                <p class="text-gray-600">กดเริ่มสแกนเพื่อเปิดกล้อง</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-center mt-4 space-x-4">
+                            <button id="startScanBtn" onclick="startQRScanner()"
+                                class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                                เริ่มสแกน
+                            </button>
+                            <button id="stopScanBtn" onclick="stopQRScanner()"
+                                class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition-colors hidden">
+                                หยุดสแกน
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Manual Input -->
+                    <div class="border-t pt-6">
+                        <h3 class="text-lg font-semibold mb-4">หรือใส่รหัสด้วยตนเอง</h3>
+                        <div class="flex space-x-2">
+                            <input type="text" id="manualQRInput" placeholder="ใส่รหัส QR หรือรหัสสินค้า"
+                                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+                            <button onclick="processQRCode(document.getElementById('manualQRInput').value)"
+                                class="bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors">
+                                ค้นหา
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scan Result -->
+                    <div id="scanResult" class="mt-6 hidden">
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                            <h4 class="font-semibold text-green-800 mb-2">ผลการสแกน:</h4>
+                            <div id="scanResultContent"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sample QR Codes -->
+                    <div class="mt-6 border-t pt-6">
+                        <h3 class="text-lg font-semibold mb-4" id="sampleQRTitle">QR Code ตัวอย่าง</h3>
+                        <div id="productQRCodes" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="text-center">
+                                <div class="bg-gray-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">⬛⬜⬛</div>
+                                    <div class="text-xs">CPU001</div>
+                                </div>
+                                <button onclick="processQRCode('CPU001')"
+                                    class="text-sm bg-gray-200 px-2 py-1 rounded hover:bg-gray-300">
+                                    ทดสอบ
+                                </button>
+                            </div>
+                            <div class="text-center">
+                                <div class="bg-gray-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">⬜⬛⬜</div>
+                                    <div class="text-xs">GPU001</div>
+                                </div>
+                                <button onclick="processQRCode('GPU001')"
+                                    class="text-sm bg-gray-200 px-2 py-1 rounded hover:bg-gray-300">
+                                    ทดสอบ
+                                </button>
+                            </div>
+                            <div class="text-center">
+                                <div class="bg-gray-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">⬛⬛⬜</div>
+                                    <div class="text-xs">RAM001</div>
+                                </div>
+                                <button onclick="processQRCode('RAM001')"
+                                    class="text-sm bg-gray-200 px-2 py-1 rounded hover:bg-gray-300">
+                                    ทดสอบ
+                                </button>
+                            </div>
+                            <div class="text-center">
+                                <div class="bg-red-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">🎵</div>
+                                    <div class="text-xs">RICKROLL</div>
+                                </div>
+                                <button onclick="processQRCode('RICKROLL')"
+                                    class="text-sm bg-red-200 px-2 py-1 rounded hover:bg-red-300">
+                                    ทดสอบ
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Payment QR Codes (shown only in payment mode) -->
+                        <div id="paymentQRCodes" class="hidden grid grid-cols-2 md:grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <div class="bg-green-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">💳</div>
+                                    <div class="text-xs">PAY001</div>
+                                </div>
+                                <button onclick="processQRCode('PAY001')"
+                                    class="text-sm bg-green-200 px-2 py-1 rounded hover:bg-green-300">
+                                    ชำระเงิน
+                                </button>
+                            </div>
+                            <div class="text-center">
+                                <div class="bg-blue-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">🏦</div>
+                                    <div class="text-xs">BANK001</div>
+                                </div>
+                                <button onclick="processQRCode('BANK001')"
+                                    class="text-sm bg-blue-200 px-2 py-1 rounded hover:bg-blue-300">
+                                    ธนาคาร
+                                </button>
+                            </div>
+                            <div class="text-center">
+                                <div class="bg-purple-100 p-4 rounded-lg mb-2">
+                                    <div class="text-2xl">📱</div>
+                                    <div class="text-xs">PAYMENT</div>
+                                </div>
+                                <button onclick="processQRCode('PAYMENT')"
+                                    class="text-sm bg-purple-200 px-2 py-1 rounded hover:bg-purple-300">
+                                    PromptPay
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order View -->
+        <div id="orderView" class="hidden fade-in">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">📋 คำสั่งซื้อของฉัน</h2>
+                        <button onclick="showCustomerView()" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+
+                    <!-- Order Tabs -->
+                    <div class="flex border-b mb-6">
+                        <button onclick="showOrderTab('current')"
+                            class="order-tab-btn px-6 py-3 font-medium border-b-2 border-indigo-500 text-indigo-600">
+                            คำสั่งซื้อปัจจุบัน
+                        </button>
+                        <button onclick="showOrderTab('history')"
+                            class="order-tab-btn px-6 py-3 font-medium text-gray-500 hover:text-gray-700">
+                            ประวัติการสั่งซื้อ
+                        </button>
+                        <button onclick="showOrderTab('tracking')"
+                            class="order-tab-btn px-6 py-3 font-medium text-gray-500 hover:text-gray-700">
+                            ติดตามสถานะ
+                        </button>
+                    </div>
+
+                    <!-- Current Orders -->
+                    <div id="currentOrders" class="order-tab-content">
+                        <div id="currentOrdersList">
+                            <!-- Current orders will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Order History -->
+                    <div id="orderHistory" class="order-tab-content hidden">
+                        <div id="orderHistoryList">
+                            <!-- Order history will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Order Tracking -->
+                    <div id="orderTracking" class="order-tab-content hidden">
+                        <div class="mb-4">
+                            <div class="flex space-x-2">
+                                <input type="text" id="trackingInput" placeholder="ใส่หมายเลขคำสั่งซื้อ"
+                                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <button onclick="trackOrder()"
+                                    class="bg-indigo-500 text-white px-6 py-2 rounded-lg hover:bg-indigo-600 transition-colors">
+                                    ติดตาม
+                                </button>
+                            </div>
+                        </div>
+                        <div id="trackingResult">
+                            <!-- Tracking result will be shown here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin View -->
+        <div id="adminView" class="hidden">
+            <!-- Admin Login -->
+            <div id="adminLogin" class="max-w-md mx-auto bg-white rounded-xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold text-center mb-6">👨‍💼 เข้าสู่ระบบแอดมิน</h2>
+                <form id="loginForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อผู้ใช้</label>
+                        <input type="text" id="username"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">รหัสผ่าน</label>
+                        <input type="password" id="password"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            required>
+                    </div>
+                    <button type="submit"
+                        class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">เข้าสู่ระบบ</button>
+                </form>
+                <div class="mt-4 text-sm text-gray-600">
+                    <p>บัญชีทดสอบ:</p>
+                    <p>admin1/password123</p>
+                    <p>admin2/password123</p>
+                    <p>admin3/password123</p>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminDashboard" class="hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">📊 แดชบอร์ดแอดมิน</h2>
+                    <button onclick="logout()"
+                        class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors">ออกจากระบบ</button>
+                </div>
+
+                <!-- Admin Tabs -->
+                <div class="bg-white rounded-xl shadow-lg mb-6">
+                    <div class="flex border-b">
+                        <button onclick="showAdminTab('products')"
+                            class="admin-tab-btn px-6 py-3 font-medium border-b-2 border-blue-500 text-blue-600">จัดการสินค้า</button>
+                        <button onclick="showAdminTab('prebuilt')"
+                            class="admin-tab-btn px-6 py-3 font-medium text-gray-500 hover:text-gray-700">คอมพิวเตอร์สำเร็จรูป</button>
+                        <button onclick="showAdminTab('stock')"
+                            class="admin-tab-btn px-6 py-3 font-medium text-gray-500 hover:text-gray-700">สต็อกสินค้า</button>
+                    </div>
+
+                    <!-- Products Management -->
+                    <div id="adminProducts" class="admin-tab-content p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold">จัดการสินค้า</h3>
+                            <button onclick="showAddProductForm()"
+                                class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">+
+                                เพิ่มสินค้า</button>
+                        </div>
+                        <div id="adminProductList" class="space-y-4">
+                            <!-- Admin product list will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Prebuilt Systems Management -->
+                    <div id="adminPrebuilt" class="admin-tab-content p-6 hidden">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold">คอมพิวเตอร์สำเร็จรูป</h3>
+                            <button onclick="showAddPrebuiltForm()"
+                                class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">+
+                                เพิ่มคอมสำเร็จรูป</button>
+                        </div>
+                        <div id="adminPrebuiltList" class="space-y-4">
+                            <!-- Admin prebuilt list will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Stock Management -->
+                    <div id="adminStock" class="admin-tab-content p-6 hidden">
+                        <h3 class="text-lg font-semibold mb-4">สต็อกสินค้า</h3>
+                        <div id="stockList" class="space-y-4">
+                            <!-- Stock list will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div id="cartModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-96 overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">🛒 ตะกร้าสินค้า</h3>
+                        <button onclick="closeCart()" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+                    <div id="cartItems" class="space-y-3 mb-4">
+                        <!-- Cart items will be loaded here -->
+                    </div>
+                    <div id="cartTotal" class="text-xl font-bold text-blue-600 mb-4"></div>
+                    <button onclick="checkout()"
+                        class="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition-colors">สั่งซื้อ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Login Modal -->
+    <div id="userLoginModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">👤 เข้าสู่ระบบสมาชิก</h3>
+                        <button onclick="closeUserLoginModal()" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+                    <form id="userLoginForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อผู้ใช้</label>
+                            <input type="text" id="userLoginUsername"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">รหัสผ่าน</label>
+                            <input type="password" id="userLoginPassword"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition-colors">เข้าสู่ระบบ</button>
+                    </form>
+                    <div class="mt-4 text-center">
+                        <button onclick="showRegisterModal()"
+                            class="text-purple-600 hover:text-purple-800 text-sm">ยังไม่มีบัญชี? สมัครสมาชิก</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Register Modal -->
+    <div id="userRegisterModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">📝 สมัครสมาชิก</h3>
+                        <button onclick="closeUserRegisterModal()" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+                    <form id="userRegisterForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อผู้ใช้</label>
+                            <input type="text" id="userRegisterUsername"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">รหัสผ่าน</label>
+                            <input type="password" id="userRegisterPassword"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ยืนยันรหัสผ่าน</label>
+                            <input type="password" id="userRegisterConfirmPassword"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อ-นามสกุล</label>
+                            <input type="text" id="userRegisterFullName"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">อีเมล</label>
+                            <input type="email" id="userRegisterEmail"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">เบอร์โทรศัพท์</label>
+                            <input type="tel" id="userRegisterPhone"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                required>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-purple-500 text-white py-2 rounded-lg hover:bg-purple-600 transition-colors">สมัครสมาชิก</button>
+                    </form>
+                    <div class="mt-4 text-center">
+                        <button onclick="showLoginModal()"
+                            class="text-green-600 hover:text-green-800 text-sm">มีบัญชีแล้ว? เข้าสู่ระบบ</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="addProductModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">➕ เพิ่มสินค้าใหม่</h3>
+                        <button onclick="closeAddProductModal()" class="text-gray-500 hover:text-gray-700">✕</button>
+                    </div>
+                    <form id="addProductForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ชื่อสินค้า</label>
+                            <input type="text" id="productName"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">หมวดหมู่</label>
+                            <select id="productCategory"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                required>
+                                <option value="">เลือกหมวดหมู่</option>
+                                <option value="cpu">CPU</option>
+                                <option value="gpu">การ์ดจอ</option>
+                                <option value="motherboard">เมนบอร์ด</option>
+                                <option value="ram">แรม</option>
+                                <option value="storage">ฮาร์ดดิสก์</option>
+                                <option value="psu">PSU</option>
+                                <option value="case">เคส</option>
+                                <option value="peripherals">อุปกรณ์เสริม</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">ราคา (บาท)</label>
+                            <input type="number" id="productPrice"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">จำนวนสต็อก</label>
+                            <input type="number" id="productStock"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">สเปค</label>
+                            <textarea id="productSpecs"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                rows="3" placeholder="รุ่น, ขนาด, ความเร็ว, การรองรับ"></textarea>
+                        </div>
+                        <button type="submit"
+                            class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">เพิ่มสินค้า</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAf74HsGUj9Tp11qi0qKh8Gv6Vr8X6yB4Y",
+            authDomain: "computerset.firebaseapp.com",
+            projectId: "computerset",
+            storageBucket: "computerset.firebasestorage.app",
+            messagingSenderId: "323394585373",
+            appId: "1:323394585373:web:b14c7e23e19566b9f6d7f4",
+            measurementId: "G-NHZ37R559S"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global Variables
+        let currentUser = null;
+        let currentRegularUser = null;
+        let cart = [];
+        let selectedBuild = {};
+        let products = [];
+        let prebuiltSystems = [];
+        let registeredUsers = [];
+        let orders = [];
+        let qrScanner = null;
+
+        // Admin credentials
+        const adminCredentials = [
+            { username: 'admin1', password: 'password123' },
+            { username: 'admin2', password: 'password123' },
+            { username: 'admin3', password: 'password123' }
+        ];
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function () {
+            loadProducts();
+            loadPrebuiltSystems();
+            loadRegisteredUsers();
+            updateCartDisplay();
+            updateUserInterface();
+        });
+
+        // Navigation Functions
+        function showCustomerView() {
+            document.getElementById('customerView').classList.remove('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('qrScannerView').classList.add('hidden');
+            document.getElementById('orderView').classList.add('hidden');
+            stopQRScanner();
+            resetQRScannerUI();
+        }
+
+        function showAdminView() {
+            document.getElementById('customerView').classList.add('hidden');
+            document.getElementById('adminView').classList.remove('hidden');
+            document.getElementById('qrScannerView').classList.add('hidden');
+            document.getElementById('orderView').classList.add('hidden');
+            document.getElementById('adminLogin').classList.remove('hidden');
+            document.getElementById('adminDashboard').classList.add('hidden');
+            stopQRScanner();
+        }
+
+        function showQRScannerView() {
+            document.getElementById('customerView').classList.add('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('qrScannerView').classList.remove('hidden');
+            document.getElementById('orderView').classList.add('hidden');
+        }
+
+        function showOrderView() {
+            document.getElementById('customerView').classList.add('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('qrScannerView').classList.add('hidden');
+            document.getElementById('orderView').classList.remove('hidden');
+            loadOrders();
+            stopQRScanner();
+        }
+
+        // Event Listeners
+        document.getElementById('adminBtn').addEventListener('click', showAdminView);
+        document.getElementById('cartBtn').addEventListener('click', showCart);
+        document.getElementById('qrScanBtn').addEventListener('click', showQRScannerView);
+        document.getElementById('orderBtn').addEventListener('click', showOrderView);
+        document.getElementById('loginBtn').addEventListener('click', showLoginModal);
+        document.getElementById('registerBtn').addEventListener('click', showRegisterModal);
+        document.getElementById('userLogoutBtn').addEventListener('click', userLogout);
+
+        // Admin Login
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            const validAdmin = adminCredentials.find(admin =>
+                admin.username === username && admin.password === password
+            );
+
+            if (validAdmin) {
+                currentUser = validAdmin;
+                document.getElementById('adminLogin').classList.add('hidden');
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                loadAdminData();
+            } else {
+                alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+            }
+        });
+
+        function logout() {
+            currentUser = null;
+            showCustomerView();
+        }
+
+        // User Authentication Functions
+        function showLoginModal() {
+            document.getElementById('userLoginModal').classList.remove('hidden');
+        }
+
+        function closeUserLoginModal() {
+            document.getElementById('userLoginModal').classList.add('hidden');
+            document.getElementById('userLoginForm').reset();
+        }
+
+        function showRegisterModal() {
+            closeUserLoginModal();
+            document.getElementById('userRegisterModal').classList.remove('hidden');
+        }
+
+        function closeUserRegisterModal() {
+            document.getElementById('userRegisterModal').classList.add('hidden');
+            document.getElementById('userRegisterForm').reset();
+        }
+
+        // User Login Form Handler
+        document.getElementById('userLoginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const username = document.getElementById('userLoginUsername').value;
+            const password = document.getElementById('userLoginPassword').value;
+
+            try {
+                // Try to get user from Firebase
+                const snapshot = await db.collection('users').where('username', '==', username).get();
+                let user = null;
+
+                snapshot.forEach(doc => {
+                    const userData = doc.data();
+                    if (userData.password === password) {
+                        user = { id: doc.id, ...userData };
+                    }
+                });
+
+                if (user) {
+                    currentRegularUser = user;
+                    updateUserInterface();
+                    closeUserLoginModal();
+                    alert(`ยินดีต้อนรับ ${user.fullName}!`);
+                } else {
+                    alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+                }
+            } catch (error) {
+                // Fallback to local storage
+                const user = registeredUsers.find(u => u.username === username && u.password === password);
+                if (user) {
+                    currentRegularUser = user;
+                    updateUserInterface();
+                    closeUserLoginModal();
+                    alert(`ยินดีต้อนรับ ${user.fullName}!`);
+                } else {
+                    alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+                }
+            }
+        });
+
+        // User Register Form Handler
+        document.getElementById('userRegisterForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const username = document.getElementById('userRegisterUsername').value;
+            const password = document.getElementById('userRegisterPassword').value;
+            const confirmPassword = document.getElementById('userRegisterConfirmPassword').value;
+            const fullName = document.getElementById('userRegisterFullName').value;
+            const email = document.getElementById('userRegisterEmail').value;
+            const phone = document.getElementById('userRegisterPhone').value;
+
+            if (password !== confirmPassword) {
+                alert('รหัสผ่านไม่ตรงกัน');
+                return;
+            }
+
+            // Check if username already exists
+            try {
+                const snapshot = await db.collection('users').where('username', '==', username).get();
+                if (!snapshot.empty) {
+                    alert('ชื่อผู้ใช้นี้มีอยู่แล้ว');
+                    return;
+                }
+            } catch (error) {
+                // Check local storage
+                if (registeredUsers.find(u => u.username === username)) {
+                    alert('ชื่อผู้ใช้นี้มีอยู่แล้ว');
+                    return;
+                }
+            }
+
+            const newUser = {
+                username: username,
+                password: password,
+                fullName: fullName,
+                email: email,
+                phone: phone,
+                registeredAt: new Date().toISOString()
+            };
+
+            try {
+                // Save to Firebase
+                const docRef = await db.collection('users').add(newUser);
+                newUser.id = docRef.id;
+                registeredUsers.push(newUser);
+
+                alert('สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ');
+                closeUserRegisterModal();
+                showLoginModal();
+            } catch (error) {
+                // Save to local storage
+                newUser.id = Date.now().toString();
+                registeredUsers.push(newUser);
+
+                alert('สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ');
+                closeUserRegisterModal();
+                showLoginModal();
+            }
+        });
+
+        function updateUserInterface() {
+            if (currentRegularUser) {
+                document.getElementById('userSection').classList.add('hidden');
+                document.getElementById('loggedInSection').classList.remove('hidden');
+                document.getElementById('welcomeUser').textContent = `สวัสดี ${currentRegularUser.fullName}`;
+            } else {
+                document.getElementById('userSection').classList.remove('hidden');
+                document.getElementById('loggedInSection').classList.add('hidden');
+            }
+        }
+
+        function userLogout() {
+            currentRegularUser = null;
+            updateUserInterface();
+            alert('ออกจากระบบเรียบร้อยแล้ว');
+        }
+
+        async function loadRegisteredUsers() {
+            try {
+                const snapshot = await db.collection('users').get();
+                registeredUsers = [];
+                snapshot.forEach(doc => {
+                    registeredUsers.push({ id: doc.id, ...doc.data() });
+                });
+            } catch (error) {
+                console.log('Could not load users from Firebase');
+                // Initialize with sample users
+                registeredUsers = [
+                    {
+                        id: '1',
+                        username: 'user1',
+                        password: 'password123',
+                        fullName: 'สมชาย ใจดี',
+                        email: 'somchai@email.com',
+                        phone: '081-234-5678'
+                    }
+                ];
+            }
+        }
+
+        // Product Management
+        async function loadProducts() {
+            try {
+                const snapshot = await db.collection('products').get();
+                products = [];
+                snapshot.forEach(doc => {
+                    products.push({ id: doc.id, ...doc.data() });
+                });
+            } catch (error) {
+                console.log('Loading sample products...');
+                // Sample data if Firebase fails
+                products = [
+                    { id: '1', name: 'Intel Core i5-12400F', category: 'cpu', price: 5500, stock: 10, specs: '6 cores, 12 threads, 2.5GHz base, LGA1700' },
+                    { id: '2', name: 'AMD Ryzen 5 5600X', category: 'cpu', price: 6500, stock: 8, specs: '6 cores, 12 threads, 3.7GHz base, AM4' },
+                    { id: '3', name: 'NVIDIA RTX 4060', category: 'gpu', price: 12000, stock: 5, specs: '8GB GDDR6, 1830MHz boost, PCIe 4.0' },
+                    { id: '4', name: 'AMD RX 6600 XT', category: 'gpu', price: 10000, stock: 7, specs: '8GB GDDR6, 2589MHz boost, PCIe 4.0' },
+                    { id: '5', name: 'ASUS B550M-A WiFi', category: 'motherboard', price: 3500, stock: 12, specs: 'AM4, DDR4, WiFi 6, mATX' },
+                    { id: '6', name: 'Corsair Vengeance LPX 16GB', category: 'ram', price: 2500, stock: 15, specs: 'DDR4-3200, 2x8GB, CL16' }
+                ];
+            }
+        }
+
+        async function loadPrebuiltSystems() {
+            try {
+                const snapshot = await db.collection('prebuilt').get();
+                prebuiltSystems = [];
+                snapshot.forEach(doc => {
+                    prebuiltSystems.push({ id: doc.id, ...doc.data() });
+                });
+                displayPrebuiltSystems();
+            } catch (error) {
+                console.log('Loading sample prebuilt systems...');
+                // Sample data if Firebase fails
+                prebuiltSystems = [
+                    {
+                        id: '1',
+                        name: 'Gaming PC Entry Level',
+                        price: 25000,
+                        specs: 'Intel i5-12400F, RTX 4060, 16GB RAM, 500GB SSD',
+                        components: ['Intel i5-12400F', 'RTX 4060', '16GB DDR4', '500GB SSD', 'B550 Motherboard']
+                    },
+                    {
+                        id: '2',
+                        name: 'Office PC',
+                        price: 15000,
+                        specs: 'AMD Ryzen 5 5600G, 8GB RAM, 256GB SSD',
+                        components: ['AMD Ryzen 5 5600G', 'Integrated Graphics', '8GB DDR4', '256GB SSD', 'A520 Motherboard']
+                    }
+                ];
+                displayPrebuiltSystems();
+            }
+        }
+
+        function displayPrebuiltSystems() {
+            const container = document.getElementById('prebuiltSystems');
+            container.innerHTML = prebuiltSystems.map(system => `
+                <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                    <h3 class="text-lg font-semibold mb-2">${system.name}</h3>
+                    <p class="text-gray-600 mb-3">${system.specs}</p>
+                    <div class="text-xl font-bold text-blue-600 mb-4">฿${system.price.toLocaleString()}</div>
+                    <button onclick="addPrebuiltToCart('${system.id}')" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                        เพิ่มเข้าตะกร้า
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function showCategory(category) {
+            const categoryProducts = products.filter(p => p.category === category);
+            const categoryNames = {
+                cpu: 'CPU - ตัวประมวลผล',
+                gpu: 'การ์ดจอ - GPU',
+                motherboard: 'เมนบอร์ด - Motherboard',
+                ram: 'แรม - Memory',
+                storage: 'ฮาร์ดดิสก์ - HDD/SSD',
+                psu: 'PSU - Power Supply',
+                case: 'เคส - Case',
+                peripherals: 'อุปกรณ์เสริม'
+            };
+
+            document.getElementById('categoryTitle').textContent = categoryNames[category];
+            document.getElementById('products').innerHTML = categoryProducts.map(product => `
+                <div class="bg-gray-50 rounded-lg p-4 hover:bg-gray-100 transition-colors">
+                    <h4 class="font-medium mb-2">${product.name}</h4>
+                    <p class="text-sm text-gray-600 mb-2">${product.specs || 'ไม่มีข้อมูลสเปค'}</p>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-lg font-bold text-blue-600">฿${product.price.toLocaleString()}</span>
+                        <span class="text-sm ${product.stock > 0 ? 'text-green-600' : 'text-red-600'}">
+                            คงเหลือ: ${product.stock}
+                        </span>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="selectComponent('${category}', '${product.id}')"
+                                class="flex-1 bg-blue-500 text-white py-1 px-2 rounded text-sm hover:bg-blue-600 transition-colors"
+                                ${product.stock === 0 ? 'disabled' : ''}>
+                            เลือก
+                        </button>
+                        <button onclick="addToCart('${product.id}')"
+                                class="flex-1 bg-green-500 text-white py-1 px-2 rounded text-sm hover:bg-green-600 transition-colors"
+                                ${product.stock === 0 ? 'disabled' : ''}>
+                            ใส่ตะกร้า
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('productList').classList.remove('hidden');
+            document.getElementById('productList').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideProductList() {
+            document.getElementById('productList').classList.add('hidden');
+        }
+
+        function selectComponent(category, productId) {
+            const product = products.find(p => p.id === productId);
+            selectedBuild[category] = product;
+            updateSelectedBuild();
+            checkCompatibility();
+        }
+
+        function updateSelectedBuild() {
+            const container = document.getElementById('selectedBuild');
+            const categories = {
+                cpu: '🔲 CPU',
+                gpu: '🎮 การ์ดจอ',
+                motherboard: '🔌 เมนบอร์ด',
+                ram: '💾 แรม',
+                storage: '💿 ฮาร์ดดิสก์',
+                psu: '⚡ PSU',
+                case: '📦 เคส',
+                peripherals: '🖱️ อุปกรณ์เสริม'
+            };
+
+            if (Object.keys(selectedBuild).length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-8">เลือกชิ้นส่วนเพื่อเริ่มจัดสเปค</div>';
+                document.getElementById('totalPrice').textContent = '';
+                document.getElementById('addBuildToCartBtn').classList.add('hidden');
+                return;
+            }
+
+            container.innerHTML = Object.entries(selectedBuild).map(([category, product]) => `
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <div>
+                        <div class="font-medium">${categories[category]}</div>
+                        <div class="text-sm text-gray-600">${product.name}</div>
+                        <div class="text-sm font-medium text-blue-600">฿${product.price.toLocaleString()}</div>
+                    </div>
+                    <button onclick="removeComponent('${category}')" class="text-red-500 hover:text-red-700">✕</button>
+                </div>
+            `).join('');
+
+            const total = Object.values(selectedBuild).reduce((sum, product) => sum + product.price, 0);
+            document.getElementById('totalPrice').textContent = `รวม: ฿${total.toLocaleString()}`;
+            document.getElementById('addBuildToCartBtn').classList.remove('hidden');
+        }
+
+        function removeComponent(category) {
+            delete selectedBuild[category];
+            updateSelectedBuild();
+            checkCompatibility();
+        }
+
+        function checkCompatibility() {
+            const container = document.getElementById('compatibilityCheck');
+            const issues = [];
+
+            // Check CPU and Motherboard compatibility
+            if (selectedBuild.cpu && selectedBuild.motherboard) {
+                const cpuSocket = selectedBuild.cpu.specs.includes('LGA1700') ? 'LGA1700' :
+                    selectedBuild.cpu.specs.includes('AM4') ? 'AM4' : 'unknown';
+                const mbSocket = selectedBuild.motherboard.specs.includes('LGA1700') ? 'LGA1700' :
+                    selectedBuild.motherboard.specs.includes('AM4') ? 'AM4' : 'unknown';
+
+                if (cpuSocket !== mbSocket && cpuSocket !== 'unknown' && mbSocket !== 'unknown') {
+                    issues.push('CPU และ Motherboard ไม่เข้ากัน (Socket ไม่ตรงกัน)');
+                }
+            }
+
+            // Check RAM compatibility
+            if (selectedBuild.ram && selectedBuild.motherboard) {
+                const ramType = selectedBuild.ram.specs.includes('DDR4') ? 'DDR4' :
+                    selectedBuild.ram.specs.includes('DDR5') ? 'DDR5' : 'unknown';
+                const mbRamType = selectedBuild.motherboard.specs.includes('DDR4') ? 'DDR4' :
+                    selectedBuild.motherboard.specs.includes('DDR5') ? 'DDR5' : 'unknown';
+
+                if (ramType !== mbRamType && ramType !== 'unknown' && mbRamType !== 'unknown') {
+                    issues.push('RAM และ Motherboard ไม่เข้ากัน (ประเภท RAM ไม่ตรงกัน)');
+                }
+            }
+
+            if (issues.length > 0) {
+                container.innerHTML = `
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                        <strong>⚠️ ปัญหาความเข้ากัน:</strong>
+                        <ul class="mt-2 list-disc list-inside">
+                            ${issues.map(issue => `<li>${issue}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            } else if (Object.keys(selectedBuild).length > 1) {
+                container.innerHTML = `
+                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                        ✅ ชิ้นส่วนเข้ากันได้ดี
+                    </div>
+                `;
+            } else {
+                container.innerHTML = '';
+            }
+        }
+
+        // Cart Functions
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (product && product.stock > 0) {
+                const existingItem = cart.find(item => item.id === productId);
+                if (existingItem) {
+                    if (existingItem.quantity < product.stock) {
+                        existingItem.quantity++;
+                    } else {
+                        alert('สินค้าไม่เพียงพอ');
+                        return;
+                    }
+                } else {
+                    cart.push({ ...product, quantity: 1 });
+                }
+                updateCartDisplay();
+
+                // Show success message
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = 'เพิ่มแล้ว!';
+                button.classList.add('bg-green-600');
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('bg-green-600');
+                }, 1000);
+            }
+        }
+
+        function addPrebuiltToCart(systemId) {
+            const system = prebuiltSystems.find(s => s.id === systemId);
+            if (system) {
+                cart.push({ ...system, quantity: 1, isPrebuilt: true });
+                updateCartDisplay();
+
+                // Show success message
+                const button = event.target;
+                const originalText = button.textContent;
+                button.textContent = 'เพิ่มแล้ว!';
+                button.classList.add('bg-green-600');
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('bg-green-600');
+                }, 1000);
+            }
+        }
+
+        function addBuildToCart() {
+            if (Object.keys(selectedBuild).length === 0) {
+                alert('กรุณาเลือกชิ้นส่วนก่อน');
+                return;
+            }
+
+            const buildName = `Custom Build ${Date.now()}`;
+            const buildPrice = Object.values(selectedBuild).reduce((sum, product) => sum + product.price, 0);
+            const buildComponents = Object.values(selectedBuild).map(p => p.name);
+
+            cart.push({
+                id: `build_${Date.now()}`,
+                name: buildName,
+                price: buildPrice,
+                quantity: 1,
+                isCustomBuild: true,
+                components: buildComponents
+            });
+
+            updateCartDisplay();
+            selectedBuild = {};
+            updateSelectedBuild();
+            alert('เพิ่มสเปคที่จัดเข้าตะกร้าแล้ว!');
+        }
+
+        function updateCartDisplay() {
+            const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cartCount').textContent = cartCount;
+        }
+
+        function showCart() {
+            const container = document.getElementById('cartItems');
+
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4">ตะกร้าว่าง</div>';
+                document.getElementById('cartTotal').textContent = '';
+            } else {
+                container.innerHTML = cart.map((item, index) => `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                        <div class="flex-1">
+                            <div class="font-medium">${item.name}</div>
+                            ${item.isPrebuilt ? '<div class="text-sm text-blue-600">คอมพิวเตอร์สำเร็จรูป</div>' : ''}
+                            ${item.isCustomBuild ? '<div class="text-sm text-green-600">สเปคที่จัดเอง</div>' : ''}
+                            <div class="text-sm text-gray-600">฿${item.price.toLocaleString()} x ${item.quantity}</div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="updateCartQuantity(${index}, -1)" class="bg-red-500 text-white w-6 h-6 rounded text-sm hover:bg-red-600">-</button>
+                            <span class="w-8 text-center">${item.quantity}</span>
+                            <button onclick="updateCartQuantity(${index}, 1)" class="bg-green-500 text-white w-6 h-6 rounded text-sm hover:bg-green-600">+</button>
+                            <button onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700 ml-2">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                document.getElementById('cartTotal').textContent = `รวมทั้งหมด: ฿${total.toLocaleString()}`;
+            }
+
+            document.getElementById('cartModal').classList.remove('hidden');
+        }
+
+        function closeCart() {
+            document.getElementById('cartModal').classList.add('hidden');
+        }
+
+        function updateCartQuantity(index, change) {
+            const item = cart[index];
+            const product = products.find(p => p.id === item.id);
+
+            if (change > 0) {
+                if (!item.isPrebuilt && !item.isCustomBuild && product && item.quantity >= product.stock) {
+                    alert('สินค้าไม่เพียงพอ');
+                    return;
+                }
+                item.quantity += change;
+            } else {
+                item.quantity += change;
+                if (item.quantity <= 0) {
+                    cart.splice(index, 1);
+                }
+            }
+
+            updateCartDisplay();
+            showCart();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartDisplay();
+            showCart();
+        }
+
+        function checkout() {
+            if (cart.length === 0) {
+                alert('ตะกร้าว่าง');
+                return;
+            }
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            // Show payment QR scanner
+            showPaymentQRScanner(total);
+        }
+
+        function showPaymentQRScanner(total) {
+            closeCart();
+
+            // Store checkout data temporarily
+            window.checkoutData = {
+                total: total,
+                orderId: 'ORD' + Date.now(),
+                items: [...cart]
+            };
+
+            showQRScannerView();
+
+            // Update QR scanner UI for payment
+            document.querySelector('#qrScannerView .bg-white h2').textContent = '💳 สแกน QR Code เพื่อชำระเงิน';
+
+            // Show payment amount
+            const paymentInfo = document.createElement('div');
+            paymentInfo.id = 'paymentInfo';
+            paymentInfo.className = 'mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4';
+            paymentInfo.innerHTML = `
+                <div class="text-center">
+                    <div class="text-lg font-semibold text-blue-800 mb-2">ยอดที่ต้องชำระ</div>
+                    <div class="text-3xl font-bold text-blue-600">฿${total.toLocaleString()}</div>
+                    <div class="text-sm text-blue-600 mt-2">กรุณาสแกน QR Code เพื่อชำระเงิน</div>
+                </div>
+            `;
+
+            const qrScannerContent = document.querySelector('#qrScannerView .bg-white');
+            qrScannerContent.insertBefore(paymentInfo, qrScannerContent.children[1]);
+
+            // Switch to payment QR codes
+            document.getElementById('sampleQRTitle').textContent = 'QR Code สำหรับชำระเงิน';
+            document.getElementById('productQRCodes').classList.add('hidden');
+            document.getElementById('paymentQRCodes').classList.remove('hidden');
+
+            // Update manual input placeholder
+            document.getElementById('manualQRInput').placeholder = 'ใส่รหัสชำระเงิน (PAY001, BANK001, PAYMENT)';
+        }
+
+        function completeCheckout() {
+            const checkoutData = window.checkoutData;
+            if (!checkoutData) return;
+
+            // Create order object
+            const newOrder = {
+                id: checkoutData.orderId,
+                userId: currentRegularUser ? currentRegularUser.id : 'guest',
+                userName: currentRegularUser ? currentRegularUser.fullName : 'ลูกค้าทั่วไป',
+                items: checkoutData.items,
+                total: checkoutData.total,
+                status: 'ชำระเงินแล้ว',
+                orderDate: new Date().toISOString(),
+                estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                paymentMethod: 'QR Code'
+            };
+
+            // Save order
+            orders.push(newOrder);
+            saveOrderToFirebase(newOrder);
+
+            alert(`ชำระเงินสำเร็จ! 🎉\nหมายเลขคำสั่งซื้อ: ${checkoutData.orderId}\nยอดรวม: ฿${checkoutData.total.toLocaleString()}\n\nขอบคุณที่ใช้บริการ!`);
+
+            // Update stock for regular products
+            checkoutData.items.forEach(item => {
+                if (!item.isPrebuilt && !item.isCustomBuild) {
+                    const product = products.find(p => p.id === item.id);
+                    if (product) {
+                        product.stock -= item.quantity;
+                        // Update in Firebase if connected
+                        updateProductStock(item.id, product.stock);
+                    }
+                }
+            });
+
+            cart = [];
+            updateCartDisplay();
+
+            // Clean up
+            delete window.checkoutData;
+            const paymentInfo = document.getElementById('paymentInfo');
+            if (paymentInfo) paymentInfo.remove();
+
+            showCustomerView();
+        }
+
+        async function updateProductStock(productId, newStock) {
+            try {
+                await db.collection('products').doc(productId).update({ stock: newStock });
+            } catch (error) {
+                console.log('Could not update stock in Firebase');
+            }
+        }
+
+        // Admin Functions
+        function showAdminTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.classList.remove('border-blue-500', 'text-blue-600');
+                btn.classList.add('text-gray-500');
+            });
+            event.target.classList.add('border-blue-500', 'text-blue-600');
+            event.target.classList.remove('text-gray-500');
+
+            // Show/hide tab content
+            document.querySelectorAll('.admin-tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`admin${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('hidden');
+
+            if (tab === 'stock') {
+                loadStockData();
+            }
+        }
+
+        function loadAdminData() {
+            loadAdminProducts();
+            loadAdminPrebuilt();
+        }
+
+        function loadAdminProducts() {
+            const container = document.getElementById('adminProductList');
+            container.innerHTML = products.map(product => `
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-medium">${product.name}</h4>
+                            <p class="text-sm text-gray-600">รหัส: ${product.code || 'ไม่มีรหัส'} | หมวด: ${product.category}</p>
+                            <p class="text-sm text-gray-600">${product.specs || 'ไม่มีข้อมูลสเปค'}</p>
+                            <div class="flex space-x-4 mt-2">
+                                <span class="text-lg font-bold text-blue-600">฿${product.price.toLocaleString()}</span>
+                                <span class="text-sm ${product.stock > 0 ? 'text-green-600' : 'text-red-600'}">
+                                    สต็อก: ${product.stock}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="editProduct('${product.id}')" class="bg-yellow-500 text-white px-3 py-1 rounded text-sm hover:bg-yellow-600">แก้ไข</button>
+                            <button onclick="deleteProduct('${product.id}')" class="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600">ลบ</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadAdminPrebuilt() {
+            const container = document.getElementById('adminPrebuiltList');
+            container.innerHTML = prebuiltSystems.map(system => `
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-medium">${system.name}</h4>
+                            <p class="text-sm text-gray-600">${system.specs}</p>
+                            <div class="text-lg font-bold text-blue-600 mt-2">฿${system.price.toLocaleString()}</div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="editPrebuilt('${system.id}')" class="bg-yellow-500 text-white px-3 py-1 rounded text-sm hover:bg-yellow-600">แก้ไข</button>
+                            <button onclick="deletePrebuilt('${system.id}')" class="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600">ลบ</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadStockData() {
+            const container = document.getElementById('stockList');
+            container.innerHTML = products.map(product => `
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex-1">
+                            <h4 class="font-medium">${product.name}</h4>
+                            <p class="text-sm text-gray-600">${product.category}</p>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <span class="text-sm ${product.stock > 0 ? 'text-green-600' : 'text-red-600'}">
+                                สต็อก: ${product.stock}
+                            </span>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="updateStock('${product.id}', -1)" class="bg-red-500 text-white w-8 h-8 rounded text-sm hover:bg-red-600">-</button>
+                                <button onclick="updateStock('${product.id}', 1)" class="bg-green-500 text-white w-8 h-8 rounded text-sm hover:bg-green-600">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStock(productId, change) {
+            const product = products.find(p => p.id === productId);
+            if (product) {
+                product.stock = Math.max(0, product.stock + change);
+                updateProductStock(productId, product.stock);
+                loadStockData();
+                loadAdminProducts();
+            }
+        }
+
+        function showAddProductForm() {
+            document.getElementById('addProductModal').classList.remove('hidden');
+        }
+
+        function closeAddProductModal() {
+            document.getElementById('addProductModal').classList.add('hidden');
+            document.getElementById('addProductForm').reset();
+        }
+
+        document.getElementById('addProductForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const newProduct = {
+                name: document.getElementById('productName').value,
+                category: document.getElementById('productCategory').value,
+                price: parseInt(document.getElementById('productPrice').value),
+                stock: parseInt(document.getElementById('productStock').value),
+                specs: document.getElementById('productSpecs').value
+            };
+
+            try {
+                const docRef = await db.collection('products').add(newProduct);
+                products.push({ id: docRef.id, ...newProduct });
+            } catch (error) {
+                // Add to local array if Firebase fails
+                newProduct.id = Date.now().toString();
+                products.push(newProduct);
+            }
+
+            loadAdminProducts();
+            closeAddProductModal();
+            alert('เพิ่มสินค้าสำเร็จ!');
+        });
+
+        function editProduct(productId) {
+            const product = products.find(p => p.id === productId);
+            if (product) {
+                document.getElementById('productName').value = product.name;
+                document.getElementById('productCategory').value = product.category;
+                document.getElementById('productPrice').value = product.price;
+                document.getElementById('productStock').value = product.stock;
+                document.getElementById('productSpecs').value = product.specs || '';
+                showAddProductForm();
+
+                // Change form behavior to edit mode
+                const form = document.getElementById('addProductForm');
+                form.onsubmit = async function (e) {
+                    e.preventDefault();
+
+                    product.name = document.getElementById('productName').value;
+                    product.category = document.getElementById('productCategory').value;
+                    product.price = parseInt(document.getElementById('productPrice').value);
+                    product.stock = parseInt(document.getElementById('productStock').value);
+                    product.specs = document.getElementById('productSpecs').value;
+
+                    try {
+                        await db.collection('products').doc(productId).update(product);
+                    } catch (error) {
+                        console.log('Could not update product in Firebase');
+                    }
+
+                    loadAdminProducts();
+                    closeAddProductModal();
+                    alert('แก้ไขสินค้าสำเร็จ!');
+
+                    // Reset form behavior
+                    form.onsubmit = null;
+                };
+            }
+        }
+
+        async function deleteProduct(productId) {
+            if (confirm('ต้องการลบสินค้านี้หรือไม่?')) {
+                try {
+                    await db.collection('products').doc(productId).delete();
+                } catch (error) {
+                    console.log('Could not delete product from Firebase');
+                }
+
+                products = products.filter(p => p.id !== productId);
+                loadAdminProducts();
+                alert('ลบสินค้าสำเร็จ!');
+            }
+        }
+
+        function showAddPrebuiltForm() {
+            const name = prompt('ชื่อคอมพิวเตอร์สำเร็จรูป:');
+            const specs = prompt('สเปค:');
+            const price = parseInt(prompt('ราคา:'));
+
+            if (name && specs && price) {
+                const newSystem = {
+                    id: Date.now().toString(),
+                    name: name,
+                    specs: specs,
+                    price: price,
+                    components: specs.split(', ')
+                };
+
+                prebuiltSystems.push(newSystem);
+                loadAdminPrebuilt();
+                displayPrebuiltSystems();
+                alert('เพิ่มคอมพิวเตอร์สำเร็จรูปสำเร็จ!');
+            }
+        }
+
+        function editPrebuilt(systemId) {
+            const system = prebuiltSystems.find(s => s.id === systemId);
+            if (system) {
+                const name = prompt('ชื่อคอมพิวเตอร์สำเร็จรูป:', system.name);
+                const specs = prompt('สเปค:', system.specs);
+                const price = parseInt(prompt('ราคา:', system.price));
+
+                if (name && specs && price) {
+                    system.name = name;
+                    system.specs = specs;
+                    system.price = price;
+                    system.components = specs.split(', ');
+
+                    loadAdminPrebuilt();
+                    displayPrebuiltSystems();
+                    alert('แก้ไขคอมพิวเตอร์สำเร็จรูปสำเร็จ!');
+                }
+            }
+        }
+
+        function deletePrebuilt(systemId) {
+            if (confirm('ต้องการลบคอมพิวเตอร์สำเร็จรูปนี้หรือไม่?')) {
+                prebuiltSystems = prebuiltSystems.filter(s => s.id !== systemId);
+                loadAdminPrebuilt();
+                displayPrebuiltSystems();
+                alert('ลบคอมพิวเตอร์สำเร็จรูปสำเร็จ!');
+            }
+        }
+
+        // QR Scanner Functions
+        function startQRScanner() {
+            const qrReader = document.getElementById('qrReader');
+            qrReader.innerHTML = `
+                <div class="text-center">
+                    <div class="text-4xl mb-2">📷</div>
+                    <p class="text-gray-600">กำลังเปิดกล้อง...</p>
+                    <div class="mt-4">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                    </div>
+                </div>
+            `;
+
+            // Simulate camera access (in real implementation, you would use getUserMedia)
+            setTimeout(() => {
+                qrReader.innerHTML = `
+                    <div class="relative w-full h-full bg-gray-800 rounded-lg overflow-hidden">
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-32 h-32 border-2 border-orange-500 rounded-lg animate-pulse"></div>
+                        </div>
+                        <div class="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm">
+                            จ่อ QR Code เข้าในกรอบ
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('startScanBtn').classList.add('hidden');
+                document.getElementById('stopScanBtn').classList.remove('hidden');
+
+                // Simulate scanning after 3 seconds
+                setTimeout(() => {
+                    if (!document.getElementById('stopScanBtn').classList.contains('hidden')) {
+                        processQRCode('CPU001'); // Simulate successful scan
+                    }
+                }, 3000);
+            }, 1000);
+        }
+
+        function stopQRScanner() {
+            const qrReader = document.getElementById('qrReader');
+            qrReader.innerHTML = `
+                <div class="text-center">
+                    <div class="text-4xl mb-2">📷</div>
+                    <p class="text-gray-600">กดเริ่มสแกนเพื่อเปิดกล้อง</p>
+                </div>
+            `;
+
+            document.getElementById('startScanBtn').classList.remove('hidden');
+            document.getElementById('stopScanBtn').classList.add('hidden');
+            document.getElementById('scanResult').classList.add('hidden');
+        }
+
+        function processQRCode(code) {
+            if (!code) {
+                alert('กรุณาใส่รหัส');
+                return;
+            }
+
+            const resultDiv = document.getElementById('scanResult');
+            const contentDiv = document.getElementById('scanResultContent');
+
+            // Check if this is payment mode
+            if (window.checkoutData) {
+                // Payment QR codes
+                if (code === 'PAY001' || code === 'PAYMENT' || code === 'BANK001' || code.startsWith('PAY')) {
+                    contentDiv.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-4xl mb-3">✅</div>
+                            <div class="font-medium text-green-800 text-lg mb-2">ชำระเงินสำเร็จ!</div>
+                            <div class="text-sm text-gray-600 mb-4">
+                                ยอดเงิน: ฿${window.checkoutData.total.toLocaleString()}<br>
+                                หมายเลขคำสั่งซื้อ: ${window.checkoutData.orderId}
+                            </div>
+                            <button onclick="completeCheckout()" class="bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 font-medium">
+                                ยืนยันการชำระเงิน
+                            </button>
+                        </div>
+                    `;
+                } else if (code === 'CANCEL' || code === 'BACK') {
+                    contentDiv.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-4xl mb-3">❌</div>
+                            <div class="font-medium text-red-800 text-lg mb-2">ยกเลิกการชำระเงิน</div>
+                            <div class="text-sm text-gray-600 mb-4">กลับไปยังตะกร้าสินค้า</div>
+                            <button onclick="cancelPayment()" class="bg-red-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 font-medium">
+                                กลับไปตะกร้า
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    contentDiv.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-4xl mb-3">❌</div>
+                            <div class="font-medium text-red-800 text-lg mb-2">QR Code ไม่ถูกต้อง</div>
+                            <div class="text-sm text-gray-600 mb-4">
+                                กรุณาสแกน QR Code สำหรับการชำระเงิน<br>
+                                หรือใช้รหัสทดสอบ: PAY001, PAYMENT, BANK001
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                // Product scanning mode
+                if (code.startsWith('CPU')) {
+                    const product = products.find(p => p.category === 'cpu');
+                    if (product) {
+                        contentDiv.innerHTML = `
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">${product.name}</div>
+                                    <div class="text-sm text-gray-600">${product.specs}</div>
+                                    <div class="text-lg font-bold text-blue-600">฿${product.price.toLocaleString()}</div>
+                                </div>
+                                <button onclick="addToCart('${product.id}')" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">
+                                    เพิ่มเข้าตะกร้า
+                                </button>
+                            </div>
+                        `;
+                    }
+                } else if (code.startsWith('GPU')) {
+                    const product = products.find(p => p.category === 'gpu');
+                    if (product) {
+                        contentDiv.innerHTML = `
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">${product.name}</div>
+                                    <div class="text-sm text-gray-600">${product.specs}</div>
+                                    <div class="text-lg font-bold text-blue-600">฿${product.price.toLocaleString()}</div>
+                                </div>
+                                <button onclick="addToCart('${product.id}')" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">
+                                    เพิ่มเข้าตะกร้า
+                                </button>
+                            </div>
+                        `;
+                    }
+                } else if (code.startsWith('RAM')) {
+                    const product = products.find(p => p.category === 'ram');
+                    if (product) {
+                        contentDiv.innerHTML = `
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-medium">${product.name}</div>
+                                    <div class="text-sm text-gray-600">${product.specs}</div>
+                                    <div class="text-lg font-bold text-blue-600">฿${product.price.toLocaleString()}</div>
+                                </div>
+                                <button onclick="addToCart('${product.id}')" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">
+                                    เพิ่มเข้าตะกร้า
+                                </button>
+                            </div>
+                        `;
+                    }
+                } else if (code === 'PROMO50') {
+                    contentDiv.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-2xl mb-2">🎉</div>
+                            <div class="font-medium text-green-800">โค้ดส่วนลด 50 บาท!</div>
+                            <div class="text-sm text-gray-600 mt-2">ใช้ได้กับการสั่งซื้อครั้งถัดไป</div>
+                            <button onclick="applyDiscount(50)" class="mt-3 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">
+                                ใช้ส่วนลด
+                            </button>
+                        </div>
+                    `;
+                } else if (code === 'RICKROLL') {
+                    contentDiv.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-4xl mb-3">🎵</div>
+                            <div class="font-medium text-red-800 text-lg mb-2">Never Gonna Give You Up!</div>
+                            <div class="text-sm text-gray-600 mb-4">
+                                🎶 We're no strangers to love<br>
+                                You know the rules and so do I<br>
+                                A full commitment's what I'm thinking of<br>
+                                You wouldn't get this from any other guy 🎶
+                            </div>
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                                <div class="text-red-700 text-sm">
+                                    🤣 คุณถูก Rick Roll แล้ว! <br>
+                                    ขอบคุณที่สแกน QR Code นี้
+                                </div>
+                            </div>
+                            <button onclick="window.open('https://www.youtube.com/watch?v=dQw4w9WgXcQ', '_blank')" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 mr-2">
+                                🎵 ฟังเพลงเต็ม
+                            </button>
+                            <button onclick="rickRollReaction()" class="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600">
+                                😂 ฮาฮา!
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    contentDiv.innerHTML = `
+                        <div class="text-center">
+                            <div class="text-2xl mb-2">❓</div>
+                            <div class="font-medium text-red-800">ไม่พบข้อมูลสำหรับรหัส: ${code}</div>
+                            <div class="text-sm text-gray-600 mt-2">กรุณาตรวจสอบรหัสอีกครั้ง</div>
+                        </div>
+                    `;
+                }
+            }
+
+            resultDiv.classList.remove('hidden');
+            document.getElementById('manualQRInput').value = '';
+        }
+
+        function cancelPayment() {
+            // Clean up payment info
+            const paymentInfo = document.getElementById('paymentInfo');
+            if (paymentInfo) paymentInfo.remove();
+
+            delete window.checkoutData;
+
+            // Reset QR scanner UI
+            resetQRScannerUI();
+
+            showCustomerView();
+            showCart();
+        }
+
+        function resetQRScannerUI() {
+            // Reset title
+            document.querySelector('#qrScannerView .bg-white h2').textContent = '📱 สแกน QR Code';
+
+            // Reset QR codes display
+            document.getElementById('sampleQRTitle').textContent = 'QR Code ตัวอย่าง';
+            document.getElementById('productQRCodes').classList.remove('hidden');
+            document.getElementById('paymentQRCodes').classList.add('hidden');
+
+            // Reset manual input placeholder
+            document.getElementById('manualQRInput').placeholder = 'ใส่รหัส QR หรือรหัสสินค้า';
+
+            // Hide scan result
+            document.getElementById('scanResult').classList.add('hidden');
+        }
+
+        function applyDiscount(amount) {
+            alert(`ใช้ส่วนลด ${amount} บาท สำเร็จ! (ฟีเจอร์นี้จะพัฒนาต่อไป)`);
+        }
+
+        function rickRollReaction() {
+            const reactions = [
+                '😂 ฮาฮาฮา! โดน Rick Roll แล้ว!',
+                '🤣 เก่งมาก! ใครเอา QR Code นี้มาใส่!',
+                '😆 Never gonna give you up, never gonna let you down!',
+                '🎵 เพลงนี้ติดหูไปอีกแล้ว...',
+                '😅 โอเค โอเค คุณชนะแล้ว!',
+                '🤪 Rick Astley จะภูมิใจมาก!'
+            ];
+
+            const randomReaction = reactions[Math.floor(Math.random() * reactions.length)];
+            alert(randomReaction);
+
+            // Add some fun animation
+            const scanResult = document.getElementById('scanResult');
+            scanResult.style.animation = 'bounce 0.5s ease-in-out';
+            setTimeout(() => {
+                scanResult.style.animation = '';
+            }, 500);
+        }
+
+        // Order Management Functions
+        async function saveOrderToFirebase(order) {
+            try {
+                await db.collection('orders').add(order);
+            } catch (error) {
+                console.log('Could not save order to Firebase');
+            }
+        }
+
+        async function loadOrders() {
+            try {
+                const snapshot = await db.collection('orders').get();
+                orders = [];
+                snapshot.forEach(doc => {
+                    orders.push({ id: doc.id, ...doc.data() });
+                });
+            } catch (error) {
+                console.log('Loading sample orders...');
+                // Sample orders if Firebase fails
+                if (orders.length === 0) {
+                    orders = [
+                        {
+                            id: 'ORD1703123456789',
+                            userId: '1',
+                            userName: 'สมชาย ใจดี',
+                            items: [
+                                { name: 'Intel Core i5-12400F', price: 5500, quantity: 1 },
+                                { name: 'NVIDIA RTX 4060', price: 12000, quantity: 1 }
+                            ],
+                            total: 17500,
+                            status: 'กำลังจัดส่ง',
+                            orderDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+                            estimatedDelivery: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+                        }
+                    ];
+                }
+            }
+            displayOrders();
+        }
+
+        function displayOrders() {
+            displayCurrentOrders();
+            displayOrderHistory();
+        }
+
+        function displayCurrentOrders() {
+            const container = document.getElementById('currentOrdersList');
+            const currentOrders = orders.filter(order =>
+                order.status !== 'จัดส่งแล้ว' && order.status !== 'ยกเลิก'
+            );
+
+            if (currentOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <div class="text-4xl mb-2">📦</div>
+                        <p>ไม่มีคำสั่งซื้อปัจจุบัน</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = currentOrders.map(order => `
+                <div class="bg-gray-50 rounded-lg p-6 mb-4">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="font-semibold text-lg">คำสั่งซื้อ #${order.id}</h3>
+                            <p class="text-sm text-gray-600">สั่งโดย: ${order.userName}</p>
+                            <p class="text-sm text-gray-600">วันที่สั่ง: ${new Date(order.orderDate).toLocaleDateString('th-TH')}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xl font-bold text-blue-600">฿${order.total.toLocaleString()}</div>
+                            <div class="text-sm px-3 py-1 rounded-full ${getStatusColor(order.status)} mt-2">
+                                ${order.status}
+                            </div>
+                        </div>
+                    </div>
+                   
+                    <div class="border-t pt-4">
+                        <h4 class="font-medium mb-2">รายการสินค้า:</h4>
+                        <div class="space-y-2">
+                            ${order.items.map(item => `
+                                <div class="flex justify-between text-sm">
+                                    <span>${item.name} x${item.quantity}</span>
+                                    <span>฿${(item.price * item.quantity).toLocaleString()}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                   
+                    <div class="flex justify-between items-center mt-4 pt-4 border-t">
+                        <div class="text-sm text-gray-600">
+                            คาดว่าจะได้รับ: ${new Date(order.estimatedDelivery).toLocaleDateString('th-TH')}
+                        </div>
+                        <button onclick="trackOrderById('${order.id}')" class="bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600 text-sm">
+                            ติดตามสถานะ
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function displayOrderHistory() {
+            const container = document.getElementById('orderHistoryList');
+            const historyOrders = orders.filter(order =>
+                order.status === 'จัดส่งแล้ว' || order.status === 'ยกเลิก'
+            );
+
+            if (historyOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <div class="text-4xl mb-2">📋</div>
+                        <p>ไม่มีประวัติการสั่งซื้อ</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = historyOrders.map(order => `
+                <div class="bg-gray-50 rounded-lg p-6 mb-4">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="font-semibold text-lg">คำสั่งซื้อ #${order.id}</h3>
+                            <p class="text-sm text-gray-600">วันที่สั่ง: ${new Date(order.orderDate).toLocaleDateString('th-TH')}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xl font-bold text-blue-600">฿${order.total.toLocaleString()}</div>
+                            <div class="text-sm px-3 py-1 rounded-full ${getStatusColor(order.status)} mt-2">
+                                ${order.status}
+                            </div>
+                        </div>
+                    </div>
+                   
+                    <div class="border-t pt-4">
+                        <h4 class="font-medium mb-2">รายการสินค้า:</h4>
+                        <div class="space-y-2">
+                            ${order.items.map(item => `
+                                <div class="flex justify-between text-sm">
+                                    <span>${item.name} x${item.quantity}</span>
+                                    <span>฿${(item.price * item.quantity).toLocaleString()}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getStatusColor(status) {
+            switch (status) {
+                case 'รอดำเนินการ': return 'bg-yellow-100 text-yellow-800';
+                case 'กำลังเตรียมสินค้า': return 'bg-blue-100 text-blue-800';
+                case 'กำลังจัดส่ง': return 'bg-purple-100 text-purple-800';
+                case 'จัดส่งแล้ว': return 'bg-green-100 text-green-800';
+                case 'ยกเลิก': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function showOrderTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.order-tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'text-indigo-600');
+                btn.classList.add('text-gray-500');
+            });
+            event.target.classList.add('border-indigo-500', 'text-indigo-600');
+            event.target.classList.remove('text-gray-500');
+
+            // Show/hide tab content
+            document.querySelectorAll('.order-tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            if (tab === 'current') {
+                document.getElementById('currentOrders').classList.remove('hidden');
+            } else if (tab === 'history') {
+                document.getElementById('orderHistory').classList.remove('hidden');
+            } else if (tab === 'tracking') {
+                document.getElementById('orderTracking').classList.remove('hidden');
+            }
+        }
+
+        function trackOrder() {
+            const orderId = document.getElementById('trackingInput').value.trim();
+            if (!orderId) {
+                alert('กรุณาใส่หมายเลขคำสั่งซื้อ');
+                return;
+            }
+            trackOrderById(orderId);
+        }
+
+        function trackOrderById(orderId) {
+            const order = orders.find(o => o.id === orderId);
+            const resultDiv = document.getElementById('trackingResult');
+
+            if (!order) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <div class="text-red-800 font-medium">ไม่พบคำสั่งซื้อ #${orderId}</div>
+                        <div class="text-red-600 text-sm mt-1">กรุณาตรวจสอบหมายเลขคำสั่งซื้ออีกครั้ง</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const statusSteps = [
+                { status: 'รอดำเนินการ', icon: '📝', completed: true },
+                { status: 'กำลังเตรียมสินค้า', icon: '📦', completed: order.status !== 'รอดำเนินการ' },
+                { status: 'กำลังจัดส่ง', icon: '🚚', completed: order.status === 'กำลังจัดส่ง' || order.status === 'จัดส่งแล้ว' },
+                { status: 'จัดส่งแล้ว', icon: '✅', completed: order.status === 'จัดส่งแล้ว' }
+            ];
+
+            resultDiv.innerHTML = `
+                <div class="bg-white border rounded-lg p-6">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h3 class="font-semibold text-lg">คำสั่งซื้อ #${order.id}</h3>
+                            <p class="text-sm text-gray-600">วันที่สั่ง: ${new Date(order.orderDate).toLocaleDateString('th-TH')}</p>
+                            <p class="text-sm text-gray-600">ยอดรวม: ฿${order.total.toLocaleString()}</p>
+                        </div>
+                        <div class="text-sm px-3 py-1 rounded-full ${getStatusColor(order.status)}">
+                            ${order.status}
+                        </div>
+                    </div>
+                   
+                    <div class="space-y-4">
+                        ${statusSteps.map((step, index) => `
+                            <div class="flex items-center space-x-4">
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center ${step.completed ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'}">
+                                    ${step.completed ? '✓' : step.icon}
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium ${step.completed ? 'text-green-800' : 'text-gray-500'}">${step.status}</div>
+                                    ${step.status === order.status ? '<div class="text-sm text-blue-600">สถานะปัจจุบัน</div>' : ''}
+                                </div>
+                            </div>
+                            ${index < statusSteps.length - 1 ? '<div class="w-8 h-4 flex justify-center"><div class="w-0.5 h-full bg-gray-300"></div></div>' : ''}
+                        `).join('')}
+                    </div>
+                   
+                    ${order.status !== 'จัดส่งแล้ว' && order.status !== 'ยกเลิก' ? `
+                        <div class="mt-6 pt-6 border-t">
+                            <div class="text-sm text-gray-600">
+                                คาดว่าจะได้รับ: ${new Date(order.estimatedDelivery).toLocaleDateString('th-TH')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            document.getElementById('trackingInput').value = '';
+        }
+    </script>
+    <script>(function () { function c() { var b = a.contentDocument || a.contentWindow.document; if (b) { var d = b.createElement('script'); d.innerHTML = "window.__CF$cv$params={r:'973190931280a1c2',t:'MTc1NTg1NzI2Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);"; b.getElementsByTagName('head')[0].appendChild(d) } } if (document.body) { var a = document.createElement('iframe'); a.height = 1; a.width = 1; a.style.position = 'absolute'; a.style.top = 0; a.style.left = 0; a.style.border = 'none'; a.style.visibility = 'hidden'; document.body.appendChild(a); if ('loading' !== document.readyState) c(); else if (window.addEventListener) document.addEventListener('DOMContentLoaded', c); else { var e = document.onreadystatechange || function () { }; document.onreadystatechange = function (b) { e(b); 'loading' !== document.readyState && (document.onreadystatechange = e, c()) } } } })();</script>
+</body>
+
+</html>
